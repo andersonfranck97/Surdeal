@@ -1,0 +1,1029 @@
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SûrDeal — Preuve de commande &amp; confiance en ligne</title>
+  <meta name="description" content="Créez des fiches de commande vérifiées pour WhatsApp, Facebook et Instagram. Renforcez la confiance de vos clients et bâtissez une réputation infalsifiable.">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b'
+            },
+            ink: {
+              800: '#1e293b',
+              900: '#0f172a'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { font-family: 'Inter', system-ui, sans-serif; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- ========================================================= -->
+  <!-- CONFIGURATION SUPABASE : COLLEZ VOS 2 CLÉS ICI            -->
+  <!-- ========================================================= -->
+  <script>
+    window.SURDEAL_CONFIG = {
+      SUPABASE_URL: 'https://cysymwpgulobalgkwlcr.supabase.co',
+      SUPABASE_ANON_KEY: 'sb_publishable_9Qihkfcw1JYhxDMhItuo6w_rxaiSjgc'
+    };
+  </script>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button type="button" id="brand-home-btn" class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div class="text-left leading-none">
+          <div class="text-lg font-extrabold tracking-tight text-ink-900">Sûr<span class="text-brand-600">Deal</span></div>
+          <div class="text-[10px] font-medium text-slate-500 mt-0.5 hidden sm:block">Confiance &amp; preuve de commande</div>
+        </div>
+      </button>
+
+      <div id="header-actions" class="flex items-center gap-2"></div>
+    </div>
+  </header>
+
+  <!-- Config warning banner (shown only until Supabase keys are inserted) -->
+  <div id="config-banner" class="hidden bg-amber-50 border-b border-amber-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900">
+      <i data-lucide="settings" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+      <p class="leading-relaxed">
+        <strong>Dernière étape pour activer le site :</strong> remplacez <code class="bg-amber-100 px-1 rounded">COLLEZ_ICI_VOTRE_PROJECT_URL</code> et <code class="bg-amber-100 px-1 rounded">COLLEZ_ICI_VOTRE_ANON_PUBLIC_KEY</code> en haut de ce fichier <code class="bg-amber-100 px-1 rounded">index.html</code> par vos vraies clés Supabase.
+      </p>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <main id="app-root" class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10"></main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="flex items-center gap-1.5 font-semibold text-slate-700">
+        <i data-lucide="shield-check" class="w-4 h-4 text-brand-600"></i>
+        <span>SûrDeal</span>
+      </div>
+      <div>Plateforme de preuve de commande &amp; réputation vérifiée</div>
+    </div>
+  </footer>
+
+  <!-- Modal: Review & Confirm Delivery -->
+  <div id="modal-review" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <form id="form-review" class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-ink-900">Valider la réception</h3>
+        <button type="button" data-close="modal-review" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-slate-600">Votre avis sera publié comme <strong>Achat vérifié</strong> sur le profil du vendeur.</p>
+      <div>
+        <div class="text-xs font-semibold text-slate-700 mb-1.5">Votre note</div>
+        <div id="review-stars" class="flex items-center gap-2"></div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1" for="rev-author">Votre prénom</label>
+        <input id="rev-author" type="text" required placeholder="Ex : Mariam" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1" for="rev-comment">Votre avis</label>
+        <textarea id="rev-comment" rows="3" required minlength="2" placeholder="Produit conforme, livraison rapide..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">Produit conforme et livraison rapide.</textarea>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" data-close="modal-review" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Annuler</button>
+        <button type="submit" id="btn-review-submit" class="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold">Publier l'avis</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: Report Dispute -->
+  <div id="modal-dispute" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <form id="form-dispute" class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-rose-700">Signaler un problème</h3>
+        <button type="button" data-close="modal-dispute" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1" for="disp-reason">Motif</label>
+        <select id="disp-reason" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+          <option>Colis non reçu après le délai annoncé</option>
+          <option>Produit différent de la description</option>
+          <option>Article endommagé à l'arrivée</option>
+          <option>Vendeur injoignable</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1" for="disp-note">Précisions (optionnel)</label>
+        <textarea id="disp-note" rows="2" placeholder="Expliquez brièvement..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" data-close="modal-dispute" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Annuler</button>
+        <button type="submit" id="btn-dispute-submit" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">Envoyer</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: Delete confirmation (no native confirm()) -->
+  <div id="modal-delete" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4 fade-in">
+      <h3 class="font-extrabold text-lg text-ink-900">Supprimer cette fiche ?</h3>
+      <p class="text-sm text-slate-600">Le lien <span id="delete-code-label" class="font-mono font-bold"></span> ne sera plus accessible aux acheteurs.</p>
+      <div class="flex gap-2.5">
+        <button type="button" data-close="modal-delete" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Annuler</button>
+        <button type="button" id="btn-confirm-delete" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw] bg-ink-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const cfg = window.SURDEAL_CONFIG || {};
+      const isConfigured =
+        typeof cfg.SUPABASE_URL === 'string' &&
+        cfg.SUPABASE_URL.startsWith('https://') &&
+        !cfg.SUPABASE_URL.includes('COLLEZ_ICI') &&
+        typeof cfg.SUPABASE_ANON_KEY === 'string' &&
+        cfg.SUPABASE_ANON_KEY.length > 20 &&
+        !cfg.SUPABASE_ANON_KEY.includes('COLLEZ_ICI');
+
+      const sb = isConfigured && window.supabase
+        ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
+        : null;
+
+      if (!isConfigured) {
+        document.getElementById('config-banner').classList.remove('hidden');
+      }
+
+      const appState = {
+        user: null,
+        shop: null,
+        orders: [],
+        reviews: [],
+        stats: { delivered: 0, disputes: 0, reviews: 0, avg_rating: 0, score: 100 },
+        filter: 'all',
+        authMode: 'signup',
+        reviewRating: 5,
+        activeOrderCode: null,
+        pendingDeleteId: null,
+        toastTimer: null
+      };
+
+      const root = document.getElementById('app-root');
+
+      function refreshIcons() {
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str).replace(/[&<>"']/g, function (m) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+      }
+
+      function money(amount, currency) {
+        const n = Number(amount) || 0;
+        const f = n.toLocaleString('fr-FR');
+        if (currency === 'EUR') return f + ' €';
+        if (currency === 'USD') return '$' + f;
+        return f + ' FCFA';
+      }
+
+      function statusMeta(status) {
+        switch (status) {
+          case 'pending': return { label: 'En attente client', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'clock' };
+          case 'confirmed': return { label: 'Confirmée', cls: 'bg-blue-50 text-blue-700 border-blue-200', icon: 'check-circle' };
+          case 'delivered': return { label: 'Livrée & Vérifiée', cls: 'bg-brand-50 text-brand-700 border-brand-200', icon: 'shield-check' };
+          case 'dispute': return { label: 'Litige signalé', cls: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'alert-triangle' };
+          default: return { label: status || 'Inconnu', cls: 'bg-slate-100 text-slate-600 border-slate-200', icon: 'info' };
+        }
+      }
+
+      function generateCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = 'SD-';
+        for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        return code;
+      }
+
+      function orderUrl(code) {
+        const base = window.location.origin + window.location.pathname;
+        return base + '?c=' + encodeURIComponent(code);
+      }
+
+      function whatsappMessage(order) {
+        const total = (Number(order.price) || 0) + (Number(order.shipping) || 0);
+        const lines = [
+          'Bonjour' + (order.buyer_name ? ' ' + order.buyer_name : '') + ' ! Voici votre fiche de commande vérifiée sur SûrDeal :',
+          '',
+          'Code : ' + order.code,
+          'Produit : ' + order.product,
+          'Total : ' + money(total, order.currency) + ' (livraison incluse)',
+          'Délai : ' + order.delivery_delay
+        ];
+        if (order.terms) lines.push('Conditions : ' + order.terms);
+        lines.push('', 'Consultez et confirmez votre commande ici : ' + orderUrl(order.code));
+        return lines.join('\n');
+      }
+
+      function formatDate(iso) {
+        try {
+          return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(appState.toastTimer);
+        appState.toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 3000);
+        refreshIcons();
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast('Copié ! Vous pouvez coller sur WhatsApp.');
+          }).catch(function () { fallbackCopy(text); });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copié ! Vous pouvez coller sur WhatsApp.');
+        } catch (e) {
+          showToast('Impossible de copier automatiquement.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function openModal(id) {
+        const m = document.getElementById(id);
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        refreshIcons();
+      }
+
+      function closeModal(id) {
+        const m = document.getElementById(id);
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      function goTo(params) {
+        const url = new URL(window.location.href);
+        url.search = '';
+        Object.keys(params || {}).forEach(function (k) {
+          if (params[k]) url.searchParams.set(k, params[k]);
+        });
+        window.history.pushState({}, '', url.toString());
+        route();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function renderHeader() {
+        const box = document.getElementById('header-actions');
+        if (appState.user) {
+          box.innerHTML =
+            '<button type="button" id="hdr-dash" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">Mon espace</button>' +
+            '<button type="button" id="hdr-logout" class="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition" title="Déconnexion">' +
+              '<i data-lucide="log-out" class="w-4 h-4"></i>' +
+            '</button>';
+          document.getElementById('hdr-dash').addEventListener('click', function () { goTo({ page: 'dashboard' }); });
+          document.getElementById('hdr-logout').addEventListener('click', async function () {
+            if (sb) await sb.auth.signOut();
+            appState.user = null;
+            appState.shop = null;
+            showToast('Déconnecté.');
+            goTo({});
+          });
+        } else {
+          box.innerHTML =
+            '<button type="button" id="hdr-login" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">Connexion</button>' +
+            '<button type="button" id="hdr-start" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">Démarrer</button>';
+          document.getElementById('hdr-login').addEventListener('click', function () {
+            appState.authMode = 'login';
+            goTo({ page: 'login' });
+          });
+          document.getElementById('hdr-start').addEventListener('click', function () {
+            appState.authMode = 'signup';
+            goTo({ page: 'login' });
+          });
+        }
+        refreshIcons();
+      }
+
+      // ---------------- HOME VIEW ----------------
+      function renderHome() {
+        root.innerHTML =
+          '<div class="space-y-12 fade-in">' +
+            '<section class="grid lg:grid-cols-12 gap-8 items-center">' +
+              '<div class="lg:col-span-7 space-y-5">' +
+                '<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-semibold">' +
+                  '<span class="w-2 h-2 rounded-full bg-brand-500"></span>' +
+                  'Conçu pour les vendeurs WhatsApp, Facebook &amp; Instagram' +
+                '</div>' +
+                '<h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-ink-900 leading-[1.12]">' +
+                  'Vendez avec <span class="text-brand-600">des preuves</span>, pas des captures d\'écran.' +
+                '</h1>' +
+                '<p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">' +
+                  'Créez une fiche de commande vérifiée en 20 secondes, envoyez le lien sur WhatsApp et transformez chaque livraison réussie en avis certifié.' +
+                '</p>' +
+                '<div class="flex flex-wrap gap-3 pt-1">' +
+                  '<button type="button" id="home-cta-signup" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-5 py-3 rounded-xl shadow-sm transition flex items-center gap-2">' +
+                    '<i data-lucide="store" class="w-4 h-4"></i>Créer ma boutique gratuite' +
+                  '</button>' +
+                  '<button type="button" id="home-cta-login" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold px-5 py-3 rounded-xl transition">J\'ai déjà un compte</button>' +
+                '</div>' +
+                '<div class="flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-slate-500">' +
+                  '<span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-brand-600"></i>100% gratuit pour démarrer</span>' +
+                  '<span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-brand-600"></i>Avis impossibles à falsifier</span>' +
+                  '<span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-brand-600"></i>Zéro appli à installer</span>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="lg:col-span-5">' +
+                '<div class="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden">' +
+                  '<div class="bg-ink-900 text-white px-5 py-3.5 flex items-center justify-between">' +
+                    '<span class="text-xs font-bold uppercase tracking-wide flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>Exemple de fiche</span>' +
+                    '<span class="font-mono text-xs bg-white/10 px-2 py-0.5 rounded">SD-8K4M2P</span>' +
+                  '</div>' +
+                  '<div class="p-5 space-y-4">' +
+                    '<div class="flex items-center justify-between">' +
+                      '<div><div class="font-bold text-sm text-ink-900">Votre Boutique</div><div class="text-xs text-slate-500">Score de fiabilité · 98%</div></div>' +
+                      '<span class="text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200 px-2.5 py-1 rounded-full">Livrée &amp; Vérifiée</span>' +
+                    '</div>' +
+                    '<div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1">' +
+                      '<div class="font-bold text-sm text-ink-900">Produit vendu + livraison claire</div>' +
+                      '<div class="text-xs text-slate-500">Conditions et délai fixés avant le paiement</div>' +
+                      '<div class="text-lg font-extrabold text-brand-700 pt-1">Total garanti : 18 500 FCFA</div>' +
+                    '</div>' +
+                    '<div class="text-xs text-slate-600 bg-emerald-50 border border-emerald-200 rounded-xl p-3 italic">« Reçu en parfait état, rapide et fiable. Je recommande ! » — Achat vérifié ★★★★★</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="grid md:grid-cols-3 gap-4">' +
+              '<div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-2">' +
+                '<div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 font-extrabold flex items-center justify-center">1</div>' +
+                '<h2 class="font-bold text-ink-900">Créez la fiche</h2>' +
+                '<p class="text-sm text-slate-600">Produit, prix, frais de livraison et conditions en un seul formulaire simple depuis votre téléphone.</p>' +
+              '</div>' +
+              '<div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-2">' +
+                '<div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 font-extrabold flex items-center justify-center">2</div>' +
+                '<h2 class="font-bold text-ink-900">Partagez sur WhatsApp</h2>' +
+                '<p class="text-sm text-slate-600">Un clic pour envoyer le lien vérifié au client. Il confirme sans créer de compte.</p>' +
+              '</div>' +
+              '<div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-2">' +
+                '<div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 font-extrabold flex items-center justify-center">3</div>' +
+                '<h2 class="font-bold text-ink-900">Bâtissez votre réputation</h2>' +
+                '<p class="text-sm text-slate-600">Chaque livraison validée ajoute un avis certifié et fait monter votre score de fiabilité.</p>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">' +
+              '<h2 class="font-bold text-lg text-ink-900">Vérifier une commande existante</h2>' +
+              '<form id="lookup-form" class="flex flex-col sm:flex-row gap-2.5">' +
+                '<input id="lookup-code" type="text" required placeholder="Entrez un code (ex : SD-8K4M2P)" class="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-brand-500">' +
+                '<button type="submit" class="bg-ink-900 hover:bg-slate-800 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition">Consulter</button>' +
+              '</form>' +
+            '</section>' +
+          '</div>';
+
+        document.getElementById('home-cta-signup').addEventListener('click', function () {
+          appState.authMode = 'signup';
+          goTo({ page: 'login' });
+        });
+        document.getElementById('home-cta-login').addEventListener('click', function () {
+          appState.authMode = 'login';
+          goTo({ page: 'login' });
+        });
+        document.getElementById('lookup-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const code = document.getElementById('lookup-code').value.trim().toUpperCase();
+          if (code) goTo({ c: code });
+        });
+        refreshIcons();
+      }
+
+      // ---------------- AUTH VIEW ----------------
+      function renderLogin() {
+        const isSignup = appState.authMode === 'signup';
+        root.innerHTML =
+          '<div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6 fade-in">' +
+            '<div class="text-center space-y-1.5">' +
+              '<div class="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center mx-auto">' +
+                '<i data-lucide="shield-check" class="w-6 h-6"></i>' +
+              '</div>' +
+              '<h1 class="text-2xl font-extrabold text-ink-900">' + (isSignup ? 'Créer ma boutique' : 'Connexion vendeur') + '</h1>' +
+              '<p class="text-sm text-slate-500">' + (isSignup ? 'Ouvrez votre espace SûrDeal en 30 secondes.' : 'Accédez à vos commandes et vos avis vérifiés.') + '</p>' +
+            '</div>' +
+
+            '<div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-sm font-semibold">' +
+              '<button type="button" id="tab-signup" class="py-2 rounded-lg transition ' + (isSignup ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600') + '">Inscription</button>' +
+              '<button type="button" id="tab-login" class="py-2 rounded-lg transition ' + (!isSignup ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600') + '">Connexion</button>' +
+            '</div>' +
+
+            '<form id="auth-form" class="space-y-4">' +
+              (isSignup
+                ? '<div><label class="block text-xs font-semibold text-slate-700 mb-1" for="a-shop">Nom de la boutique</label>' +
+                  '<input id="a-shop" type="text" required minlength="2" placeholder="Ex : Chez Aïcha Mode" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></div>' +
+                  '<div><label class="block text-xs font-semibold text-slate-700 mb-1" for="a-wa">Numéro WhatsApp</label>' +
+                  '<input id="a-wa" type="tel" required placeholder="+225 07 00 00 00 00" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></div>'
+                : '') +
+              '<div><label class="block text-xs font-semibold text-slate-700 mb-1" for="a-email">Email</label>' +
+                '<input id="a-email" type="email" required placeholder="vous@exemple.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></div>' +
+              '<div><label class="block text-xs font-semibold text-slate-700 mb-1" for="a-pass">Mot de passe</label>' +
+                '<input id="a-pass" type="password" required minlength="6" placeholder="6 caractères minimum" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></div>' +
+              '<div id="auth-feedback"></div>' +
+              '<button type="submit" id="auth-submit" class="w-full bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm transition">' +
+                (isSignup ? 'Créer mon compte' : 'Se connecter') +
+              '</button>' +
+            '</form>' +
+          '</div>';
+
+        document.getElementById('tab-signup').addEventListener('click', function () { appState.authMode = 'signup'; renderLogin(); });
+        document.getElementById('tab-login').addEventListener('click', function () { appState.authMode = 'login'; renderLogin(); });
+
+        document.getElementById('auth-form').addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const fb = document.getElementById('auth-feedback');
+          const btn = document.getElementById('auth-submit');
+          if (!sb) {
+            fb.innerHTML = '<div class="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Configurez d\'abord vos 2 clés Supabase en haut du fichier index.html.</div>';
+            return;
+          }
+
+          btn.disabled = true;
+          fb.innerHTML = '';
+          const email = document.getElementById('a-email').value.trim();
+          const password = document.getElementById('a-pass').value;
+
+          try {
+            if (isSignup) {
+              const shopName = document.getElementById('a-shop').value.trim();
+              const wa = document.getElementById('a-wa').value.trim();
+              const { data, error } = await sb.auth.signUp({
+                email: email,
+                password: password,
+                options: { data: { shop_name: shopName, whatsapp: wa } }
+              });
+              if (error) throw error;
+
+              if (data.session && data.user) {
+                appState.user = data.user;
+                await ensureShop(data.user, shopName, wa);
+                showToast('Bienvenue sur SûrDeal !');
+                goTo({ page: 'dashboard' });
+              } else {
+                fb.innerHTML = '<div class="text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3">Compte créé ! Ouvrez le lien reçu par email pour confirmer, puis connectez-vous ici.</div>';
+              }
+            } else {
+              const { data, error } = await sb.auth.signInWithPassword({ email: email, password: password });
+              if (error) throw error;
+              appState.user = data.user;
+              await ensureShop(data.user);
+              showToast('Connexion réussie.');
+              goTo({ page: 'dashboard' });
+            }
+          } catch (err) {
+            const msg = err && err.message ? err.message : 'Erreur de connexion.';
+            fb.innerHTML = '<div class="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">' + esc(msg) + '</div>';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+        refreshIcons();
+      }
+
+      async function ensureShop(user, fallbackName, fallbackWa) {
+        if (!sb || !user) return null;
+        const { data: existing } = await sb.from('shops').select('*').eq('owner_id', user.id).maybeSingle();
+        if (existing) {
+          appState.shop = existing;
+          return existing;
+        }
+        const meta = user.user_metadata || {};
+        const name = (fallbackName || meta.shop_name || 'Ma boutique').trim();
+        const whatsapp = (fallbackWa || meta.whatsapp || '').trim();
+        const { data: created, error } = await sb
+          .from('shops')
+          .insert({ owner_id: user.id, name: name, whatsapp: whatsapp })
+          .select('*')
+          .single();
+        if (!error && created) {
+          appState.shop = created;
+          return created;
+        }
+        return null;
+      }
+
+      // ---------------- DASHBOARD VIEW ----------------
+      async function renderDashboard() {
+        if (!sb) {
+          root.innerHTML = '<div class="max-w-lg mx-auto bg-white border border-amber-200 rounded-2xl p-6 text-center text-sm text-amber-900">Ajoutez vos 2 clés Supabase en haut de <code>index.html</code> pour activer votre espace vendeur.</div>';
+          return;
+        }
+        if (!appState.user) {
+          appState.authMode = 'login';
+          goTo({ page: 'login' });
+          return;
+        }
+
+        root.innerHTML = '<div class="py-12 text-center text-sm text-slate-500">Chargement de votre boutique...</div>';
+
+        try {
+          const shop = await ensureShop(appState.user);
+          if (!shop) {
+            root.innerHTML = '<div class="max-w-lg mx-auto bg-white border border-rose-200 rounded-2xl p-6 text-center text-sm text-rose-700">Impossible de charger votre boutique. Vérifiez que <code>schema.sql</code> a bien été exécuté dans Supabase.</div>';
+            return;
+          }
+
+          const [ordersRes, reviewsRes, statsRes] = await Promise.all([
+            sb.from('orders').select('*').eq('shop_id', shop.id).order('created_at', { ascending: false }),
+            sb.from('reviews').select('*').eq('shop_id', shop.id).order('created_at', { ascending: false }),
+            sb.rpc('get_shop_stats', { p_shop_id: shop.id })
+          ]);
+
+          appState.orders = ordersRes.data || [];
+          appState.reviews = reviewsRes.data || [];
+          appState.stats = statsRes.data || { delivered: 0, disputes: 0, reviews: 0, avg_rating: 0, score: 100 };
+
+          paintDashboard();
+        } catch (err) {
+          root.innerHTML = '<div class="max-w-lg mx-auto bg-white border border-rose-200 rounded-2xl p-6 text-center text-sm text-rose-700">Erreur : ' + esc(err.message || 'chargement impossible') + '</div>';
+        }
+      }
+
+      function paintDashboard() {
+        const s = appState.stats;
+        const shop = appState.shop;
+        const filtered = appState.filter === 'all'
+          ? appState.orders
+          : appState.orders.filter(function (o) { return o.status === appState.filter; });
+
+        const ordersHtml = filtered.length === 0
+          ? '<div class="p-8 text-center text-sm text-slate-500">Aucune fiche dans cette catégorie. Créez votre première fiche ci-dessus !</div>'
+          : filtered.map(function (o) {
+              const meta = statusMeta(o.status);
+              const total = (Number(o.price) || 0) + (Number(o.shipping) || 0);
+              const waHref = 'https://wa.me/?text=' + encodeURIComponent(whatsappMessage(o));
+              return (
+                '<div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition">' +
+                  '<div class="min-w-0">' +
+                    '<div class="flex items-center gap-2 flex-wrap">' +
+                      '<span class="font-bold text-sm text-ink-900">' + esc(o.product) + '</span>' +
+                      '<span class="text-[11px] font-mono bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">' + esc(o.code) + '</span>' +
+                      '<span class="text-[11px] font-bold border px-2 py-0.5 rounded-full ' + meta.cls + '">' + meta.label + '</span>' +
+                    '</div>' +
+                    '<div class="text-xs text-slate-500 mt-1">' + money(total, o.currency) + ' · ' + esc(o.buyer_name || 'Client libre') + ' · ' + esc(o.delivery_delay) + ' · ' + formatDate(o.created_at) + '</div>' +
+                  '</div>' +
+                  '<div class="flex items-center gap-1.5 flex-wrap shrink-0">' +
+                    '<a href="' + waHref + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Envoyer WA</a>' +
+                    '<button type="button" data-copy="' + esc(o.code) + '" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-100">Copier</button>' +
+                    '<button type="button" data-open="' + esc(o.code) + '" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Ouvrir</button>' +
+                    '<button type="button" data-del="' + esc(o.id) + '" data-delcode="' + esc(o.code) + '" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Supprimer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('');
+
+        const reviewsHtml = appState.reviews.length === 0
+          ? '<p class="text-sm text-slate-500">Aucun avis vérifié pour le moment. Partagez une fiche à un vrai client pour recevoir votre premier avis certifié.</p>'
+          : '<div class="grid sm:grid-cols-2 gap-3">' + appState.reviews.map(function (r) {
+              return (
+                '<div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1">' +
+                  '<div class="flex items-center justify-between text-xs">' +
+                    '<span class="font-bold text-ink-900">' + esc(r.author_name) + ' <span class="font-semibold text-[10px] bg-brand-100 text-brand-700 px-1.5 py-0.5 rounded ml-1">Vérifié</span></span>' +
+                    '<span class="text-amber-500">' + '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) + '</span>' +
+                  '</div>' +
+                  '<p class="text-xs text-slate-600 leading-relaxed">' + esc(r.comment) + '</p>' +
+                '</div>'
+              );
+            }).join('') + '</div>';
+
+        const filters = [
+          ['all', 'Toutes'], ['pending', 'En attente'], ['confirmed', 'Confirmées'], ['delivered', 'Livrées'], ['dispute', 'Litiges']
+        ].map(function (pair) {
+          const active = appState.filter === pair[0];
+          return '<button type="button" data-filter="' + pair[0] + '" class="px-3 py-1 rounded-lg text-xs font-semibold transition ' +
+            (active ? 'bg-ink-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') + '">' + pair[1] + '</button>';
+        }).join('');
+
+        root.innerHTML =
+          '<div class="space-y-6 fade-in">' +
+            '<div class="flex flex-wrap items-center justify-between gap-3">' +
+              '<div>' +
+                '<h1 class="text-2xl font-extrabold text-ink-900 flex items-center gap-2">' + esc(shop.name) +
+                  (shop.is_verified ? ' <i data-lucide="badge-check" class="w-5 h-5 text-brand-600"></i>' : '') +
+                '</h1>' +
+                '<p class="text-xs sm:text-sm text-slate-500">' + esc(shop.whatsapp || 'WhatsApp non renseigné') + '</p>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
+              '<div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs font-semibold text-slate-500">Fiches créées</div><div class="text-2xl font-extrabold text-ink-900 mt-1">' + appState.orders.length + '</div></div>' +
+              '<div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs font-semibold text-slate-500">Livrées vérifiées</div><div class="text-2xl font-extrabold text-brand-700 mt-1">' + (s.delivered || 0) + '</div></div>' +
+              '<div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs font-semibold text-slate-500">Score fiabilité</div><div class="text-2xl font-extrabold text-ink-900 mt-1">' + (s.score || 100) + '%</div></div>' +
+              '<div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs font-semibold text-slate-500">Note moyenne</div><div class="text-2xl font-extrabold text-amber-500 mt-1">' + (s.reviews > 0 ? Number(s.avg_rating).toFixed(1) : '—') + '<span class="text-xs text-slate-400"> (' + (s.reviews || 0) + ')</span></div></div>' +
+            '</div>' +
+
+            '<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">' +
+              '<h2 class="font-bold text-base text-ink-900 flex items-center gap-2"><i data-lucide="plus-circle" class="w-4 h-4 text-brand-600"></i>Nouvelle fiche de commande</h2>' +
+              '<form id="new-order-form" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">' +
+                '<input id="o-product" type="text" required minlength="2" placeholder="Produit ou service" class="sm:col-span-2 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">' +
+                '<input id="o-price" type="number" required min="0" step="any" placeholder="Prix" class="rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">' +
+                '<div class="flex gap-2">' +
+                  '<input id="o-ship" type="number" min="0" step="any" value="1500" placeholder="Livraison" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">' +
+                  '<select id="o-curr" class="rounded-xl border border-slate-300 px-2.5 py-2.5 text-sm bg-white">' +
+                    '<option value="FCFA">FCFA</option><option value="EUR">EUR</option><option value="USD">USD</option>' +
+                  '</select>' +
+                '</div>' +
+                '<input id="o-buyer" type="text" placeholder="Prénom acheteur (optionnel)" class="rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">' +
+                '<input id="o-delay" type="text" value="24 heures" placeholder="Délai" class="rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">' +
+                '<input id="o-terms" type="text" value="Échange possible sous 7 jours si défaut. Vérification à la livraison." placeholder="Conditions / garantie" class="sm:col-span-2 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">' +
+                '<button type="submit" id="o-submit" class="sm:col-span-2 lg:col-span-4 bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl text-sm transition">Générer la fiche SûrDeal</button>' +
+              '</form>' +
+            '</div>' +
+
+            '<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">' +
+              '<div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">' +
+                '<h3 class="font-bold text-sm text-ink-900">Mes fiches (' + filtered.length + ')</h3>' +
+                '<div class="flex flex-wrap gap-1.5">' + filters + '</div>' +
+              '</div>' +
+              '<div class="divide-y divide-slate-100">' + ordersHtml + '</div>' +
+            '</div>' +
+
+            '<div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3">' +
+              '<h3 class="font-bold text-base text-ink-900">Avis vérifiés reçus</h3>' +
+              reviewsHtml +
+            '</div>' +
+          '</div>';
+
+        document.getElementById('new-order-form').addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const btn = document.getElementById('o-submit');
+          btn.disabled = true;
+          try {
+            const code = generateCode();
+            const payload = {
+              code: code,
+              shop_id: shop.id,
+              product: document.getElementById('o-product').value.trim(),
+              price: Number(document.getElementById('o-price').value) || 0,
+              shipping: Number(document.getElementById('o-ship').value) || 0,
+              currency: document.getElementById('o-curr').value,
+              buyer_name: document.getElementById('o-buyer').value.trim() || null,
+              delivery_delay: document.getElementById('o-delay').value.trim() || '24 heures',
+              terms: document.getElementById('o-terms').value.trim() || null,
+              category: 'package'
+            };
+            const { error } = await sb.from('orders').insert(payload);
+            if (error) throw error;
+            showToast('Fiche ' + code + ' créée avec succès !');
+            await renderDashboard();
+          } catch (err) {
+            showToast('Erreur : ' + (err.message || 'création impossible'));
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        root.querySelectorAll('[data-filter]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            appState.filter = b.getAttribute('data-filter');
+            paintDashboard();
+          });
+        });
+
+        root.querySelectorAll('[data-copy]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            const code = b.getAttribute('data-copy');
+            const o = appState.orders.find(function (x) { return x.code === code; });
+            if (o) copyText(whatsappMessage(o));
+          });
+        });
+
+        root.querySelectorAll('[data-open]').forEach(function (b) {
+          b.addEventListener('click', function () { goTo({ c: b.getAttribute('data-open') }); });
+        });
+
+        root.querySelectorAll('[data-del]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            appState.pendingDeleteId = b.getAttribute('data-del');
+            document.getElementById('delete-code-label').textContent = b.getAttribute('data-delcode');
+            openModal('modal-delete');
+          });
+        });
+
+        refreshIcons();
+      }
+
+      // ---------------- PUBLIC BUYER VIEW ----------------
+      async function renderBuyer(code) {
+        appState.activeOrderCode = code;
+        if (!sb) {
+          root.innerHTML = '<div class="max-w-lg mx-auto bg-white border border-amber-200 rounded-2xl p-6 text-center text-sm text-amber-900">Ajoutez vos 2 clés Supabase en haut de <code>index.html</code> pour afficher cette fiche.</div>';
+          return;
+        }
+
+        root.innerHTML = '<div class="py-16 text-center text-sm text-slate-500">Vérification de la fiche ' + esc(code) + '...</div>';
+
+        try {
+          const { data: order, error } = await sb
+            .from('orders')
+            .select('*, shops(*)')
+            .eq('code', code.toUpperCase())
+            .maybeSingle();
+
+          if (error) throw error;
+          if (!order) {
+            root.innerHTML =
+              '<div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">' +
+                '<i data-lucide="search-x" class="w-10 h-10 text-slate-400 mx-auto"></i>' +
+                '<h1 class="text-xl font-extrabold text-ink-900">Fiche introuvable</h1>' +
+                '<p class="text-sm text-slate-500">Le code <span class="font-mono font-bold">' + esc(code) + '</span> ne correspond à aucune commande active.</p>' +
+                '<button type="button" id="back-home" class="bg-ink-900 text-white px-5 py-2.5 rounded-xl text-sm font-semibold">Retour à l\'accueil</button>' +
+              '</div>';
+            document.getElementById('back-home').addEventListener('click', function () { goTo({}); });
+            refreshIcons();
+            return;
+          }
+
+          const [statsRes, revRes] = await Promise.all([
+            sb.rpc('get_shop_stats', { p_shop_id: order.shop_id }),
+            sb.from('reviews').select('*').eq('order_id', order.id).maybeSingle()
+          ]);
+
+          const stats = statsRes.data || { delivered: 0, score: 100, avg_rating: 0, reviews: 0 };
+          const review = revRes.data || null;
+          const shop = order.shops || { name: 'Boutique SûrDeal', whatsapp: '', is_verified: false };
+          const meta = statusMeta(order.status);
+          const total = (Number(order.price) || 0) + (Number(order.shipping) || 0);
+          const initials = (shop.name || 'SD').split(' ').map(function (w) { return w[0] || ''; }).slice(0, 2).join('').toUpperCase();
+
+          let actionsHtml = '';
+          if (order.status === 'pending') {
+            actionsHtml =
+              '<div class="grid sm:grid-cols-2 gap-3">' +
+                '<button type="button" id="b-confirm" class="bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4"></i>Confirmer ma commande</button>' +
+                '<button type="button" id="b-dispute" class="border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold py-3 rounded-xl text-sm flex items-center justify-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i>Signaler un problème</button>' +
+              '</div>';
+          } else if (order.status === 'confirmed') {
+            actionsHtml =
+              '<div class="rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs text-blue-800">Commande confirmée. Une fois le colis reçu et vérifié, cliquez ci-dessous.</div>' +
+              '<div class="grid sm:grid-cols-2 gap-3">' +
+                '<button type="button" id="b-deliver" class="bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2"><i data-lucide="package-check" class="w-4 h-4"></i>Valider la réception</button>' +
+                '<button type="button" id="b-dispute" class="border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold py-3 rounded-xl text-sm flex items-center justify-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i>Signaler un problème</button>' +
+              '</div>';
+          } else if (order.status === 'delivered') {
+            actionsHtml =
+              '<div class="rounded-xl bg-brand-50 border border-brand-200 p-4 space-y-1.5">' +
+                '<div class="text-xs font-bold text-brand-800 flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4"></i>Commande livrée &amp; vérifiée</div>' +
+                (review ? '<div class="text-amber-500 text-sm">' + '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating) + '</div><p class="text-xs text-brand-900 italic">« ' + esc(review.comment) + ' » — ' + esc(review.author_name) + '</p>' : '') +
+              '</div>';
+          } else if (order.status === 'dispute') {
+            actionsHtml =
+              '<div class="rounded-xl bg-rose-50 border border-rose-200 p-4 text-xs text-rose-800 space-y-1">' +
+                '<div class="font-bold flex items-center gap-1.5"><i data-lucide="alert-triangle" class="w-4 h-4"></i>Litige signalé</div>' +
+                '<p>' + esc(order.dispute_reason || 'Problème signalé par l\'acheteur.') + '</p>' +
+              '</div>';
+          }
+
+          root.innerHTML =
+            '<div class="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden fade-in">' +
+              '<div class="bg-ink-900 text-white px-5 py-4 flex items-center justify-between">' +
+                '<div class="flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i><span class="text-xs font-bold uppercase tracking-wide">Fiche vérifiée SûrDeal</span></div>' +
+                '<span class="font-mono text-xs bg-white/10 px-2.5 py-1 rounded">' + esc(order.code) + '</span>' +
+              '</div>' +
+              '<div class="p-5 sm:p-6 space-y-5">' +
+                '<div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">' +
+                  '<div class="flex items-center gap-3">' +
+                    '<div class="w-10 h-10 rounded-full bg-brand-100 text-brand-700 font-extrabold flex items-center justify-center text-sm">' + esc(initials) + '</div>' +
+                    '<div>' +
+                      '<div class="font-bold text-sm text-ink-900 flex items-center gap-1">' + esc(shop.name) + (shop.is_verified ? ' <i data-lucide="badge-check" class="w-4 h-4 text-brand-600"></i>' : '') + '</div>' +
+                      '<div class="text-xs text-slate-500">Fiabilité ' + (stats.score || 100) + '% · ' + (stats.delivered || 0) + ' vente(s) vérifiée(s)</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<span class="text-xs font-bold border px-2.5 py-1 rounded-full ' + meta.cls + '">' + meta.label + '</span>' +
+                '</div>' +
+
+                '<div>' +
+                  '<h1 class="text-xl font-extrabold text-ink-900">' + esc(order.product) + '</h1>' +
+                  '<p class="text-xs text-slate-500 mt-1">Délai : ' + esc(order.delivery_delay) + (shop.whatsapp ? ' · ' + esc(shop.whatsapp) : '') + '</p>' +
+                '</div>' +
+
+                '<div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-sm">' +
+                  '<div class="flex justify-between text-slate-600"><span>Produit</span><span>' + money(order.price, order.currency) + '</span></div>' +
+                  '<div class="flex justify-between text-slate-600"><span>Livraison</span><span>' + money(order.shipping, order.currency) + '</span></div>' +
+                  '<div class="border-t border-slate-200 pt-2 flex justify-between items-center font-bold"><span>Total convenu</span><span class="text-lg text-brand-700">' + money(total, order.currency) + '</span></div>' +
+                '</div>' +
+
+                (order.terms ? '<div class="rounded-xl border border-slate-200 p-3.5 text-sm text-slate-700"><div class="text-[11px] font-bold uppercase text-slate-400 mb-1">Conditions &amp; garantie</div>' + esc(order.terms) + '</div>' : '') +
+
+                actionsHtml +
+              '</div>' +
+            '</div>';
+
+          const confirmBtn = document.getElementById('b-confirm');
+          if (confirmBtn) {
+            confirmBtn.addEventListener('click', async function () {
+              confirmBtn.disabled = true;
+              const { data, error: rpcErr } = await sb.rpc('confirm_order_by_code', { p_code: order.code });
+              if (rpcErr || (data && data.ok === false)) {
+                showToast((rpcErr && rpcErr.message) || (data && data.error) || 'Erreur.');
+                confirmBtn.disabled = false;
+                return;
+              }
+              showToast('Commande confirmée !');
+              renderBuyer(order.code);
+            });
+          }
+
+          const deliverBtn = document.getElementById('b-deliver');
+          if (deliverBtn) {
+            deliverBtn.addEventListener('click', function () {
+              appState.reviewRating = 5;
+              document.getElementById('rev-author').value = order.buyer_name || '';
+              renderReviewStars();
+              openModal('modal-review');
+            });
+          }
+
+          const disputeBtn = document.getElementById('b-dispute');
+          if (disputeBtn) {
+            disputeBtn.addEventListener('click', function () {
+              document.getElementById('disp-note').value = '';
+              openModal('modal-dispute');
+            });
+          }
+
+          refreshIcons();
+        } catch (err) {
+          root.innerHTML = '<div class="max-w-lg mx-auto bg-white border border-rose-200 rounded-2xl p-6 text-center text-sm text-rose-700">Erreur de chargement : ' + esc(err.message || 'inconnue') + '</div>';
+        }
+      }
+
+      function renderReviewStars() {
+        const box = document.getElementById('review-stars');
+        box.innerHTML = [1, 2, 3, 4, 5].map(function (n) {
+          return '<button type="button" data-star="' + n + '" class="text-2xl transition ' + (n <= appState.reviewRating ? 'text-amber-400 scale-110' : 'text-slate-300') + '">★</button>';
+        }).join('');
+        box.querySelectorAll('[data-star]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            appState.reviewRating = Number(b.getAttribute('data-star'));
+            renderReviewStars();
+          });
+        });
+      }
+
+      // Global modal & form listeners
+      document.querySelectorAll('[data-close]').forEach(function (b) {
+        b.addEventListener('click', function () { closeModal(b.getAttribute('data-close')); });
+      });
+
+      document.getElementById('brand-home-btn').addEventListener('click', function () { goTo({}); });
+
+      document.getElementById('form-review').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!sb || !appState.activeOrderCode) return;
+        const btn = document.getElementById('btn-review-submit');
+        btn.disabled = true;
+        const { data, error } = await sb.rpc('complete_order_and_review', {
+          p_code: appState.activeOrderCode,
+          p_rating: appState.reviewRating,
+          p_comment: document.getElementById('rev-comment').value.trim(),
+          p_author: document.getElementById('rev-author').value.trim()
+        });
+        btn.disabled = false;
+        if (error || (data && data.ok === false)) {
+          showToast((error && error.message) || (data && data.error) || 'Erreur.');
+          return;
+        }
+        closeModal('modal-review');
+        showToast('Merci ! Votre avis vérifié est en ligne.');
+        renderBuyer(appState.activeOrderCode);
+      });
+
+      document.getElementById('form-dispute').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!sb || !appState.activeOrderCode) return;
+        const btn = document.getElementById('btn-dispute-submit');
+        btn.disabled = true;
+        const reason = document.getElementById('disp-reason').value;
+        const note = document.getElementById('disp-note').value.trim();
+        const full = note ? reason + ' — ' + note : reason;
+        const { data, error } = await sb.rpc('report_dispute_by_code', {
+          p_code: appState.activeOrderCode,
+          p_reason: full
+        });
+        btn.disabled = false;
+        if (error || (data && data.ok === false)) {
+          showToast((error && error.message) || (data && data.error) || 'Erreur.');
+          return;
+        }
+        closeModal('modal-dispute');
+        showToast('Signalement enregistré.');
+        renderBuyer(appState.activeOrderCode);
+      });
+
+      document.getElementById('btn-confirm-delete').addEventListener('click', async function () {
+        if (!sb || !appState.pendingDeleteId) return;
+        const { error } = await sb.from('orders').delete().eq('id', appState.pendingDeleteId);
+        closeModal('modal-delete');
+        appState.pendingDeleteId = null;
+        if (error) {
+          showToast('Erreur : ' + error.message);
+          return;
+        }
+        showToast('Fiche supprimée.');
+        renderDashboard();
+      });
+
+      function route() {
+        renderHeader();
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get('c');
+        const page = params.get('page');
+        if (code) {
+          renderBuyer(code);
+        } else if (page === 'login') {
+          renderLogin();
+        } else if (page === 'dashboard') {
+          renderDashboard();
+        } else {
+          renderHome();
+        }
+      }
+
+      window.addEventListener('popstate', route);
+
+      async function init() {
+        if (sb) {
+          try {
+            const { data } = await sb.auth.getSession();
+            appState.user = data && data.session ? data.session.user : null;
+          } catch (e) {
+            appState.user = null;
+          }
+        }
+        route();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
+```
