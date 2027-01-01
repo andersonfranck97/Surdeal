@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SûrDeal — Preuve de commande &amp; confiance en ligne</title>
   <meta name="description" content="Créez des fiches de commande vérifiées pour WhatsApp, Facebook et Instagram. Renforcez la confiance de vos clients et bâtissez une réputation infalsifiable.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#059669">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SûrDeal">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -40,6 +47,10 @@
     html, body { font-family: 'Inter', system-ui, sans-serif; }
     .fade-in { animation: fadeIn 0.2s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    @media print {
+      header, footer, .no-print, #btn-install-app, #toast { display: none !important; }
+      body { background: #fff !important; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
@@ -50,7 +61,8 @@
   <script>
     window.SURDEAL_CONFIG = {
       SUPABASE_URL: 'https://cysymwpgulobalgkwlcr.supabase.co',
-      SUPABASE_ANON_KEY: 'sb_publishable_9Qihkfcw1JYhxDMhItuo6w_rxaiSjgc'
+      SUPABASE_ANON_KEY: 'sb_publishable_9Qihkfcw1JYhxDMhItuo6w_rxaiSjgc',
+      ADSENSE_CLIENT: '' // Optionnel : ajoutez 'ca-pub-XXXXXXXX' une fois approuvé par Google AdSense
     };
   </script>
 
@@ -212,6 +224,18 @@
         if (window.lucide) window.lucide.createIcons();
       }
 
+      function trackVisit(pageType, refCode) {
+        if (!sb) return;
+        try {
+          sb.rpc('track_visit', { p_page_type: pageType, p_ref_code: refCode || null });
+        } catch (e) {}
+      }
+
+      function adBannerHtml() {
+        if (!cfg.ADSENSE_CLIENT) return '';
+        return '<div class="no-print max-w-xl mx-auto mt-6 rounded-xl bg-white border border-slate-200 p-3 text-center text-[11px] text-slate-400">Publicité — Espace Google AdSense (' + esc(cfg.ADSENSE_CLIENT) + ')</div>';
+      }
+
       function esc(str) {
         return String(str == null ? '' : str).replace(/[&<>"']/g, function (m) {
           return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
@@ -246,6 +270,11 @@
       function orderUrl(code) {
         const base = window.location.origin + window.location.pathname;
         return base + '?c=' + encodeURIComponent(code);
+      }
+
+      function shopUrl(shopId) {
+        const base = window.location.origin + window.location.pathname;
+        return base + '?shop=' + encodeURIComponent(shopId);
       }
 
       function whatsappMessage(order) {
@@ -669,6 +698,11 @@
                 '</h1>' +
                 '<p class="text-xs sm:text-sm text-slate-500">' + esc(shop.whatsapp || 'WhatsApp non renseigné') + '</p>' +
               '</div>' +
+              '<div class="flex flex-wrap gap-2">' +
+                '<button type="button" id="btn-copy-shop" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold hover:bg-brand-100"><i data-lucide="share-2" class="w-3.5 h-3.5"></i>Lien ma vitrine</button>' +
+                '<button type="button" id="btn-open-shop" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50"><i data-lucide="external-link" class="w-3.5 h-3.5"></i>Voir vitrine</button>' +
+                '<button type="button" id="btn-open-admin" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-ink-900 text-white text-xs font-semibold hover:bg-slate-800"><i data-lucide="shield" class="w-3.5 h-3.5"></i>Admin</button>' +
+              '</div>' +
             '</div>' +
 
             '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
@@ -765,6 +799,13 @@
             openModal('modal-delete');
           });
         });
+
+        const copyShopBtn = document.getElementById('btn-copy-shop');
+        if (copyShopBtn) copyShopBtn.addEventListener('click', function () { copyText(shopUrl(shop.id)); });
+        const openShopBtn = document.getElementById('btn-open-shop');
+        if (openShopBtn) openShopBtn.addEventListener('click', function () { goTo({ shop: shop.id }); });
+        const openAdminBtn = document.getElementById('btn-open-admin');
+        if (openAdminBtn) openAdminBtn.addEventListener('click', function () { goTo({ page: 'admin' }); });
 
         refreshIcons();
       }
@@ -872,8 +913,12 @@
                 (order.terms ? '<div class="rounded-xl border border-slate-200 p-3.5 text-sm text-slate-700"><div class="text-[11px] font-bold uppercase text-slate-400 mb-1">Conditions &amp; garantie</div>' + esc(order.terms) + '</div>' : '') +
 
                 actionsHtml +
+                '<div class="no-print flex items-center justify-between pt-3 border-t border-slate-100 text-xs">' +
+                  '<button type="button" id="b-view-shop" class="font-semibold text-brand-700 hover:underline">Voir tous les avis de ce vendeur</button>' +
+                  '<button type="button" id="b-print" class="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-ink-900"><i data-lucide="printer" class="w-3.5 h-3.5"></i>Reçu / PDF</button>' +
+                '</div>' +
               '</div>' +
-            '</div>';
+            '</div>' + adBannerHtml();
 
           const confirmBtn = document.getElementById('b-confirm');
           if (confirmBtn) {
@@ -907,10 +952,141 @@
               openModal('modal-dispute');
             });
           }
+          const viewShopBtn = document.getElementById('b-view-shop');
+          if (viewShopBtn) viewShopBtn.addEventListener('click', function () { goTo({ shop: order.shop_id }); });
+          const printBtn = document.getElementById('b-print');
+          if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
 
           refreshIcons();
         } catch (err) {
           root.innerHTML = '<div class="max-w-lg mx-auto bg-white border border-rose-200 rounded-2xl p-6 text-center text-sm text-rose-700">Erreur de chargement : ' + esc(err.message || 'inconnue') + '</div>';
+        }
+      }
+
+      // ---------------- PUBLIC SHOP SHOWCASE ----------------
+      async function renderShop(shopId) {
+        if (!sb) {
+          root.innerHTML = '<div class="max-w-lg mx-auto bg-white border border-amber-200 rounded-2xl p-6 text-center text-sm text-amber-900">Supabase non configuré.</div>';
+          return;
+        }
+        root.innerHTML = '<div class="py-16 text-center text-sm text-slate-500">Chargement de la vitrine...</div>';
+        try {
+          const [shopRes, statsRes, revRes] = await Promise.all([
+            sb.from('shops').select('*').eq('id', shopId).maybeSingle(),
+            sb.rpc('get_shop_stats', { p_shop_id: shopId }),
+            sb.from('reviews').select('*').eq('shop_id', shopId).order('created_at', { ascending: false })
+          ]);
+          const shop = shopRes.data;
+          if (!shop) {
+            root.innerHTML = '<div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-600">Boutique introuvable.</div>';
+            return;
+          }
+          const stats = statsRes.data || { delivered: 0, disputes: 0, reviews: 0, avg_rating: 0, score: 100 };
+          const reviews = revRes.data || [];
+          const initials = (shop.name || 'SD').split(' ').map(function (w) { return w[0] || ''; }).slice(0, 2).join('').toUpperCase();
+          const revHtml = reviews.length === 0
+            ? '<p class="text-sm text-slate-500">Aucun avis vérifié pour le moment.</p>'
+            : '<div class="space-y-3">' + reviews.map(function (r) {
+                return '<div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1">' +
+                  '<div class="flex items-center justify-between text-xs"><span class="font-bold text-ink-900">' + esc(r.author_name) + ' <span class="bg-brand-100 text-brand-700 text-[10px] font-semibold px-1.5 py-0.5 rounded ml-1">Achat vérifié</span></span><span class="text-amber-500">' + '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating) + '</span></div>' +
+                  '<p class="text-xs text-slate-600 leading-relaxed">' + esc(r.comment) + '</p>' +
+                '</div>';
+              }).join('') + '</div>';
+
+          root.innerHTML =
+            '<div class="max-w-xl mx-auto space-y-5 fade-in">' +
+              '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-center space-y-3">' +
+                '<div class="w-16 h-16 rounded-full bg-brand-100 text-brand-700 font-extrabold text-xl flex items-center justify-center mx-auto">' + esc(initials) + '</div>' +
+                '<h1 class="text-2xl font-extrabold text-ink-900 flex items-center justify-center gap-1.5">' + esc(shop.name) + (shop.is_verified ? ' <i data-lucide="badge-check" class="w-5 h-5 text-brand-600"></i>' : '') + '</h1>' +
+                '<p class="text-xs text-slate-500">' + (shop.is_verified ? 'Boutique vérifiée par SûrDeal' : 'Profil public SûrDeal') + (shop.whatsapp ? ' · ' + esc(shop.whatsapp) : '') + '</p>' +
+                '<div class="grid grid-cols-3 gap-2 pt-2">' +
+                  '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><div class="text-lg font-extrabold text-brand-700">' + (stats.score || 100) + '%</div><div class="text-[11px] text-slate-500">Fiabilité</div></div>' +
+                  '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><div class="text-lg font-extrabold text-ink-900">' + (stats.delivered || 0) + '</div><div class="text-[11px] text-slate-500">Ventes vérifiées</div></div>' +
+                  '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3"><div class="text-lg font-extrabold text-amber-500">' + (stats.reviews > 0 ? Number(stats.avg_rating).toFixed(1) : '—') + '</div><div class="text-[11px] text-slate-500">Note (' + (stats.reviews || 0) + ')</div></div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">' +
+                '<h2 class="font-bold text-base text-ink-900">Avis clients vérifiés</h2>' + revHtml +
+              '</div>' +
+            '</div>' + adBannerHtml();
+          refreshIcons();
+        } catch (err) {
+          root.innerHTML = '<div class="max-w-lg mx-auto bg-white border border-rose-200 rounded-2xl p-6 text-center text-sm text-rose-700">Erreur : ' + esc(err.message) + '</div>';
+        }
+      }
+
+      // ---------------- PRIVATE ADMIN VIEW ----------------
+      async function renderAdmin() {
+        if (!sb || !appState.user) {
+          goTo({ page: 'login' });
+          return;
+        }
+        root.innerHTML = '<div class="py-12 text-center text-sm text-slate-500">Vérification des droits administrateur...</div>';
+        try {
+          const [ovRes, shopsRes, dispRes] = await Promise.all([
+            sb.rpc('get_admin_overview'),
+            sb.rpc('admin_list_shops'),
+            sb.rpc('admin_list_disputes')
+          ]);
+          const ov = ovRes.data;
+          if (!ov || !ov.ok) {
+            root.innerHTML =
+              '<div class="max-w-md mx-auto bg-white rounded-2xl border border-rose-200 p-6 text-center space-y-3">' +
+                '<i data-lucide="lock" class="w-8 h-8 text-rose-600 mx-auto"></i>' +
+                '<h1 class="text-lg font-extrabold text-ink-900">Accès réservé à l\'administrateur</h1>' +
+                '<p class="text-xs text-slate-600">Ajoutez votre email dans la table <code>admin_users</code> sur Supabase (voir <code>schema_v2.sql</code>) pour débloquer ce tableau de bord.</p>' +
+                '<button type="button" id="adm-back" class="bg-ink-900 text-white px-4 py-2 rounded-xl text-xs font-semibold">Retour au tableau de bord</button>' +
+              '</div>';
+            document.getElementById('adm-back').addEventListener('click', function () { goTo({ page: 'dashboard' }); });
+            refreshIcons();
+            return;
+          }
+          const shops = (shopsRes.data && shopsRes.data.shops) || [];
+          const disputes = (dispRes.data && dispRes.data.disputes) || [];
+
+          const shopsHtml = shops.length === 0
+            ? '<p class="text-sm text-slate-500 p-4">Aucune boutique inscrite.</p>'
+            : shops.map(function (sh) {
+                return '<div class="p-4 flex flex-wrap items-center justify-between gap-2">' +
+                  '<div><div class="font-bold text-sm text-ink-900">' + esc(sh.name) + (sh.is_verified ? ' <span class="text-[10px] bg-brand-100 text-brand-700 px-1.5 py-0.5 rounded ml-1">Vérifié</span>' : '') + '</div>' +
+                  '<div class="text-xs text-slate-500">' + esc(sh.whatsapp) + ' · ' + sh.orders_count + ' fiche(s) · ' + sh.delivered_count + ' livrée(s) · ' + sh.dispute_count + ' litige(s)</div></div>' +
+                  '<button type="button" data-verify-id="' + esc(sh.id) + '" data-verify-next="' + (!sh.is_verified) + '" class="px-3 py-1.5 rounded-lg text-xs font-bold ' + (sh.is_verified ? 'bg-slate-100 text-slate-700' : 'bg-brand-600 text-white') + '">' + (sh.is_verified ? 'Retirer badge' : 'Activer badge') + '</button>' +
+                '</div>';
+              }).join('');
+
+          const dispHtml = disputes.length === 0
+            ? '<p class="text-sm text-slate-500 p-4">Aucun litige actif 🎉</p>'
+            : disputes.map(function (d) {
+                return '<div class="p-4 space-y-1"><div class="flex items-center justify-between text-xs"><span class="font-bold text-rose-700">' + esc(d.code) + ' — ' + esc(d.product) + '</span><span class="text-slate-500">' + esc(d.shop_name) + '</span></div><p class="text-xs text-slate-600">' + esc(d.dispute_reason) + '</p></div>';
+              }).join('');
+
+          root.innerHTML =
+            '<div class="space-y-6 fade-in">' +
+              '<div class="flex items-center justify-between"><h1 class="text-2xl font-extrabold text-ink-900">Espace Admin SûrDeal</h1><button type="button" id="adm-dash" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">Mon espace vendeur</button></div>' +
+              '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
+                '<div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">Visites totales</div><div class="text-2xl font-extrabold text-ink-900 mt-1">' + ov.visits_total + '</div><div class="text-[11px] text-brand-600 font-semibold">' + ov.visits_today + ' aujourd\'hui</div></div>' +
+                '<div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">Boutiques inscrites</div><div class="text-2xl font-extrabold text-brand-700 mt-1">' + ov.shops + '</div></div>' +
+                '<div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">Commandes livrées</div><div class="text-2xl font-extrabold text-ink-900 mt-1">' + ov.delivered + ' / ' + ov.orders + '</div></div>' +
+                '<div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">Litiges / Avis</div><div class="text-2xl font-extrabold text-rose-600 mt-1">' + ov.disputes + ' <span class="text-slate-400 text-sm">/ ' + ov.reviews + ' avis</span></div></div>' +
+              '</div>' +
+              '<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><div class="p-4 border-b border-slate-100 font-bold text-sm text-ink-900">Gestion des boutiques &amp; badges payants</div><div class="divide-y divide-slate-100">' + shopsHtml + '</div></div>' +
+              '<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><div class="p-4 border-b border-slate-100 font-bold text-sm text-rose-700">Litiges actifs</div><div class="divide-y divide-slate-100">' + dispHtml + '</div></div>' +
+            '</div>';
+
+          document.getElementById('adm-dash').addEventListener('click', function () { goTo({ page: 'dashboard' }); });
+          root.querySelectorAll('[data-verify-id]').forEach(function (b) {
+            b.addEventListener('click', async function () {
+              const id = b.getAttribute('data-verify-id');
+              const nextVal = b.getAttribute('data-verify-next') === 'true';
+              const { error } = await sb.rpc('admin_toggle_verified', { p_shop_id: id, p_verified: nextVal });
+              if (error) { showToast('Erreur : ' + error.message); return; }
+              showToast(nextVal ? 'Badge Vendeur Vérifié activé !' : 'Badge retiré.');
+              renderAdmin();
+            });
+          });
+          refreshIcons();
+        } catch (err) {
+          root.innerHTML = '<div class="max-w-lg mx-auto bg-white border border-rose-200 rounded-2xl p-6 text-center text-sm text-rose-700">Erreur : ' + esc(err.message) + '</div>';
         }
       }
 
@@ -994,14 +1170,23 @@
         renderHeader();
         const params = new URLSearchParams(window.location.search);
         const code = params.get('c');
+        const shopId = params.get('shop');
         const page = params.get('page');
         if (code) {
+          trackVisit('order', code);
           renderBuyer(code);
+        } else if (shopId) {
+          trackVisit('shop', shopId);
+          renderShop(shopId);
+        } else if (page === 'admin') {
+          renderAdmin();
         } else if (page === 'login') {
+          trackVisit('login');
           renderLogin();
         } else if (page === 'dashboard') {
           renderDashboard();
         } else {
+          trackVisit('home');
           renderHome();
         }
       }
@@ -1019,6 +1204,29 @@
         }
         route();
       }
+
+      // Installation rapide de l'application vendeur (Android Chrome)
+      let deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        let btn = document.getElementById('btn-install-app');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.id = 'btn-install-app';
+          btn.type = 'button';
+          btn.className = 'fixed bottom-5 right-4 z-40 bg-ink-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2';
+          btn.innerHTML = '<span>Installer l\'app vendeur</span>';
+          btn.addEventListener('click', async function () {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            btn.remove();
+          });
+          document.body.appendChild(btn);
+        }
+      });
 
       init();
     })();
